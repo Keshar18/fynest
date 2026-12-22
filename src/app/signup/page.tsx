@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 
@@ -13,22 +14,37 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [success, setSuccess] = useState(false);
 
   async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
+    const cleanName = fullName.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (cleanName.length < 2) {
+      setMessage("Please enter your full name.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setMessage("Password must contain at least 8 characters.");
+      return;
+    }
+
     setLoading(true);
     setMessage("");
+    setSuccess(false);
 
     try {
       const supabase = createClient();
 
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: cleanEmail,
         password,
         options: {
           data: {
-            full_name: fullName.trim(),
+            full_name: cleanName,
           },
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
@@ -37,18 +53,19 @@ export default function SignupPage() {
       if (error) throw error;
 
       if (data.session) {
-        router.push("/workspace");
+        router.replace("/workspace");
         router.refresh();
       } else {
+        setSuccess(true);
         setMessage(
-          "Account created! Please check your email to verify your account."
+          "Your account has been created. Please check your email to verify your address before logging in."
         );
       }
     } catch (error) {
       setMessage(
         error instanceof Error
           ? error.message
-          : "Something went wrong. Please try again."
+          : "Unable to create your account. Please try again."
       );
     } finally {
       setLoading(false);
@@ -56,7 +73,7 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[#06110C] px-4 py-10 text-white">
+    <main className="flex min-h-screen items-center justify-center bg-[#06110C] px-4 py-10 text-white">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold tracking-wide">FYNEST</h1>
@@ -68,16 +85,18 @@ export default function SignupPage() {
         <div className="rounded-xl border border-[#303030] bg-[#171717] p-7">
           <h2 className="text-2xl font-semibold">Create your account</h2>
           <p className="mt-2 text-sm text-gray-400">
-            Start building your workspace with FYNEST.
+            Create your personal FYNEST account to get started.
           </p>
 
           <form onSubmit={handleSignup} className="mt-7 space-y-5">
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
+              <label htmlFor="fullName" className="mb-2 block text-sm text-gray-300">
                 Full name
               </label>
               <input
+                id="fullName"
                 type="text"
+                autoComplete="name"
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -87,11 +106,13 @@ export default function SignupPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
+              <label htmlFor="email" className="mb-2 block text-sm text-gray-300">
                 Email address
               </label>
               <input
+                id="email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -101,11 +122,13 @@ export default function SignupPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
+              <label htmlFor="password" className="mb-2 block text-sm text-gray-300">
                 Password
               </label>
               <input
+                id="password"
                 type="password"
+                autoComplete="new-password"
                 required
                 minLength={8}
                 value={password}
@@ -125,16 +148,23 @@ export default function SignupPage() {
           </form>
 
           {message && (
-            <p className="mt-5 rounded-lg border border-[#303030] p-3 text-sm text-gray-300">
+            <p
+              role="status"
+              className={`mt-5 rounded-lg border p-3 text-sm ${
+                success
+                  ? "border-green-800 text-green-300"
+                  : "border-red-800 text-red-300"
+              }`}
+            >
               {message}
             </p>
           )}
 
           <p className="mt-6 text-center text-sm text-gray-400">
             Already have an account?{" "}
-            <a href="/login" className="font-medium text-white underline">
+            <Link href="/login" className="font-medium text-white underline">
               Log in
-            </a>
+            </Link>
           </p>
         </div>
       </div>
