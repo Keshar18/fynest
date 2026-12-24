@@ -14,21 +14,23 @@ export default function AppShell({
   const isAuthPage =
     pathname === "/login" || pathname === "/signup";
 
-  // Authentication pages should not show dashboard navigation.
+  const isPersonalHome = pathname === "/";
+
   if (isAuthPage) {
     return <>{children}</>;
   }
 
-  // Dashboard layout for all other routes.
   return (
     <div className="min-h-screen bg-[#06110C] text-[#F1F3F1] md:flex">
-      <Sidebar />
+      {!isPersonalHome && <Sidebar />}
 
       <div className="min-w-0 flex-1">
         <header className="flex min-h-[65px] items-center justify-between border-b border-[#252B27] px-6 md:px-9">
           <div className="text-xs text-[#8B938D]">
             FYNEST <span className="mx-2">/</span>
-            <span className="text-white">Workspace</span>
+            <span className="text-white">
+              {isPersonalHome ? "Personal Home" : "Workspace"}
+            </span>
           </div>
 
           <div className="flex items-center gap-5">

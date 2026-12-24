@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const protectedRoutes = [
+  "/",
   "/workspace",
   "/documents",
   "/meetings",
@@ -47,9 +48,9 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const { data, error } = await supabase.auth.getClaims();
+ const { data, error } = await supabase.auth.getClaims();
 
-const claims = data?.claims;
+const claims = error ? null : data?.claims ?? null;
 
   const pathname = request.nextUrl.pathname;
 
@@ -59,6 +60,27 @@ const claims = data?.claims;
   );
 
   const isAuthenticated = !error && Boolean(claims);
+
+  if (
+  isAuthenticated &&
+  (pathname === "/login" || pathname === "/signup")
+) {
+  const redirectUrl = request.nextUrl.clone();
+  redirectUrl.pathname = "/";
+  redirectUrl.search = "";
+  return NextResponse.redirect(redirectUrl);
+}
+
+  const isAuthRoute =
+  pathname === "/login" || pathname === "/signup";
+
+if (isAuthRoute && isAuthenticated) {
+  const redirectUrl = request.nextUrl.clone();
+  redirectUrl.pathname = "/workspace";
+  redirectUrl.search = "";
+
+  return NextResponse.redirect(redirectUrl);
+}
 
   if (isProtectedRoute && !isAuthenticated) {
     const redirectUrl = request.nextUrl.clone();

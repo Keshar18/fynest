@@ -30,7 +30,7 @@ export default function LoginPage() {
 
       if (error) throw error;
 
-      router.replace("/workspace");
+      router.replace("/");
       router.refresh();
     } catch (error) {
       setMessage(

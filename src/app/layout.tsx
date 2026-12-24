@@ -1,5 +1,6 @@
 
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import AppShell from "../components/AppShell";
@@ -33,7 +34,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${manrope.variable}`}>
       <body>
-        <AppShell>{children}</AppShell>
+        <Suspense fallback={<div className="min-h-screen bg-[#06110C]" />}>
+          <AppShell>{children}</AppShell>
+        </Suspense>
       </body>
     </html>
   );

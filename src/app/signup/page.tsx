@@ -8,165 +8,161 @@ import { createClient } from "@/lib/supabase";
 
 export default function SignupPage() {
   const router = useRouter();
+  const supabase = createClient();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    const cleanName = fullName.trim();
+    setError("");
+    setSuccess("");
+
+    const name = fullName.trim();
     const cleanEmail = email.trim().toLowerCase();
 
-    if (cleanName.length < 2) {
-      setMessage("Please enter your full name.");
+    if (name.length < 2) {
+      setError("Please enter your full name.");
       return;
     }
 
     if (password.length < 8) {
-      setMessage("Password must contain at least 8 characters.");
+      setError("Password must be at least 8 characters.");
       return;
     }
 
     setLoading(true);
-    setMessage("");
-    setSuccess(false);
 
     try {
-      const supabase = createClient();
-
-      const { data, error } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-        options: {
-          data: {
-            full_name: cleanName,
+      const { data, error: signupError } =
+        await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: {
+            data: {
+              full_name: name,
+            },
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
           },
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
-      });
+        });
 
-      if (error) throw error;
+      if (signupError) {
+        setError(signupError.message);
+        return;
+      }
 
       if (data.session) {
-        router.replace("/workspace");
+        router.replace("/");
         router.refresh();
-      } else {
-        setSuccess(true);
-        setMessage(
-          "Your account has been created. Please check your email to verify your address before logging in."
-        );
+        return;
       }
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to create your account. Please try again."
+
+      setSuccess(
+        "Your account has been created. Please check your email and confirm your account before logging in."
       );
+    } catch {
+      setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#06110C] px-4 py-10 text-white">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold tracking-wide">FYNEST</h1>
-          <p className="mt-2 text-sm text-gray-400">
-            Where Your Venture Belongs.
+    <main className="flex min-h-screen items-center justify-center bg-[#f5f6f3] px-5 py-10">
+      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+        <div className="mb-8">
+          <p className="text-sm font-bold tracking-[0.2em] text-[#a31c1b]">
+            FYNEST
+          </p>
+
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight text-[#171717]">
+            Create your account
+          </h1>
+
+          <p className="mt-2 text-sm text-gray-500">
+            Start organizing your startup journey with FYNEST.
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#303030] bg-[#171717] p-7">
-          <h2 className="text-2xl font-semibold">Create your account</h2>
-          <p className="mt-2 text-sm text-gray-400">
-            Create your personal FYNEST account to get started.
-          </p>
+        <form onSubmit={handleSignup} className="space-y-5">
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Full name
+            </label>
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Enter your full name"
+              required
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-[#06110c]"
+            />
+          </div>
 
-          <form onSubmit={handleSignup} className="mt-7 space-y-5">
-            <div>
-              <label htmlFor="fullName" className="mb-2 block text-sm text-gray-300">
-                Full name
-              </label>
-              <input
-                id="fullName"
-                type="text"
-                autoComplete="name"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Enter your full name"
-                className="w-full rounded-lg border border-[#303030] bg-[#222222] px-4 py-3 text-white outline-none focus:border-[#A31C1B]"
-              />
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Email address
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              required
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-[#06110c]"
+            />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Password
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Minimum 8 characters"
+              minLength={8}
+              required
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-[#06110c]"
+            />
+          </div>
+
+          {error && (
+            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {error}
             </div>
-
-            <div>
-              <label htmlFor="email" className="mb-2 block text-sm text-gray-300">
-                Email address
-              </label>
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full rounded-lg border border-[#303030] bg-[#222222] px-4 py-3 text-white outline-none focus:border-[#A31C1B]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="mb-2 block text-sm text-gray-300">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
-                className="w-full rounded-lg border border-[#303030] bg-[#222222] px-4 py-3 text-white outline-none focus:border-[#A31C1B]"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-lg bg-[#A31C1B] px-4 py-3 font-medium transition hover:bg-[#851716] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Creating account..." : "Create account"}
-            </button>
-          </form>
-
-          {message && (
-            <p
-              role="status"
-              className={`mt-5 rounded-lg border p-3 text-sm ${
-                success
-                  ? "border-green-800 text-green-300"
-                  : "border-red-800 text-red-300"
-              }`}
-            >
-              {message}
-            </p>
           )}
 
-          <p className="mt-6 text-center text-sm text-gray-400">
-            Already have an account?{" "}
-            <Link href="/login" className="font-medium text-white underline">
-              Log in
-            </Link>
-          </p>
-        </div>
+          {success && (
+            <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+              {success}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-[#06110c] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#17271e] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? "Creating account..." : "Create account"}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-gray-500">
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="font-semibold text-[#a31c1b] hover:underline"
+          >
+            Log in
+          </Link>
+        </p>
       </div>
     </main>
   );
