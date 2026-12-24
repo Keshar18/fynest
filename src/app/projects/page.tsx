@@ -1,11 +1,44 @@
 
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+
 const projectStatuses = [
   { name: "Not Started", description: "Projects waiting to begin" },
   { name: "In Progress", description: "Currently active projects" },
   { name: "Completed", description: "Successfully finished projects" },
 ];
 
-export default function ProjectsPage() {
+type ProjectsPageProps = {
+  searchParams: Promise<{ organization?: string }>;
+};
+
+export default async function ProjectsPage({
+  searchParams,
+}: ProjectsPageProps) {
+  await connection();
+
+  const { organization } = await searchParams;
+
+  if (!organization) redirect("/");
+
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect("/login");
+
+  const { data: membership, error } = await supabase
+    .from("organization_members")
+    .select("id")
+    .eq("organization_id", organization)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error || !membership) redirect("/");
+
   return (
     <main className="mx-auto min-h-[calc(100vh-65px)] max-w-[1400px] px-6 py-9 md:px-9 md:py-11">
       <div className="mb-10">

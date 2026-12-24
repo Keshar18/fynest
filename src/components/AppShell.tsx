@@ -22,7 +22,7 @@ export default function AppShell({
 
   return (
     <div className="min-h-screen bg-[#06110C] text-[#F1F3F1] md:flex">
-      {!isPersonalHome && <Sidebar />}
+      <Sidebar />
 
       <div className="min-w-0 flex-1">
         <header className="flex min-h-[65px] items-center justify-between border-b border-[#252B27] px-6 md:px-9">
